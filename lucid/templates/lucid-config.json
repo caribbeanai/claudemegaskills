@@ -1,0 +1,8 @@
+{
+  "_comment": "Use when the repository has no comparator.json. Module names are Lean module paths (dots, no .lean). lucid_extract.py ignores this line.",
+  "challenge_module": "Project.MainStatements",
+  "solution_module": "Project.Main",
+  "theorem_names": ["main_theorem", "corollary_one"],
+  "definition_names": ["KeyDefinition"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

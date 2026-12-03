@@ -1,0 +1,6 @@
+id,source,kind,location,commit_or_version,captured,model_wrote_or_ran,quoted_once,notes
+S1,Lean repository,code,https://github.com/OWNER/REPO,COMMIT_HASH,YYYY-MM-DD,unknown,no,lean-toolchain: ...; permitted axioms: ...
+S2,Authors' guide,guide,GUIDE.md,COMMIT_HASH,YYYY-MM-DD,unknown,no,
+S3,Human outline or paper,outline,URL or DOI,version,YYYY-MM-DD,no,no,
+S4,Author's announcement,note,URL,,YYYY-MM-DD,unknown,no,
+S5,lucid_extract.py outputs,computed,lucid-out/,tool version,YYYY-MM-DD,yes (ran),no,

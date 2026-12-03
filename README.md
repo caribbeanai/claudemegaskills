@@ -12,6 +12,14 @@ Prepared by Adrian Rowley.
 
 ---
 
+# LUCID
+
+Lean to human-readable mathematics. A five-step method (Locate, Unfold, Connect, Interpret, Disclose) and two standard-library Python scripts for explaining a Lean formalization so that readers can follow it and auditors can check it: statement cards, evidence tags on every claim, layered writing from school to specialist, fresh audits, and a reader-study protocol.
+
+[Skill](lucid/SKILL.md) · [README](lucid/README.md) · [Rules](lucid/references/rules.md) · [Reader study](lucid/references/reader-study.md) · [Example cards](lucid/examples/grh-statement-cards.md)
+
+---
+
 # NZT Mega Skill
 
 ![NZT - Unlock Limitless Potential](images/Limitless%20Claude%20poster.jpg)
@@ -192,5 +200,6 @@ Part of the **Claude Mega Skills** collection - designed, tested, and certified 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Skill: NZT](https://img.shields.io/badge/Mega_Skill-NZT-blue.svg)]()
+[![Skill: LUCID](https://img.shields.io/badge/Skill-LUCID-blue.svg)](lucid/README.md)
 [![Designer: Adrian Dunkley](https://img.shields.io/badge/Designer-Adrian_Dunkley-purple.svg)]()
 [![Lab: Maestro AI](https://img.shields.io/badge/Lab-Maestro_AI-green.svg)]()
