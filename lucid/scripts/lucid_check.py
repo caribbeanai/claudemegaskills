@@ -10,7 +10,7 @@ Usage:
 Options:
   --ignore NAME[,NAME]   tokens to treat as "not a Lean name" (commands, product names)
   --json PATH            where to write the full result (default: OUTDIR/check.json)
-  --strict               exit with status 1 if any cited name is unresolved or any statement is not covered
+  --strict               exit with status 1 for unresolved or ambiguous citations or incomplete statement coverage
 
 Explanations may be Markdown (.md) or LaTeX (.tex). Lean names are read from inline code in Markdown and from
 \\texttt{}, \\lean{} and \\leantag{} in LaTeX. Fenced code blocks and code listings are not checked.
@@ -155,12 +155,12 @@ def main():
     decls = json.load(open(os.path.join(a.extract, "decls.json")))
     surface = json.load(open(os.path.join(a.extract, "surface.json")))
     names = set(d["name"].translate(SUB) for d in decls if d["name"])
-    suff = set()
+    suffix_matches = collections.defaultdict(set)
     for n in names:
         parts = n.split(".")
-        for k in range(len(parts)):
-            suff.add(".".join(parts[k:]))
-    surface_names = [s["name"] for s in surface["statements"]]
+        for k in range(1, len(parts)):
+            suffix_matches[".".join(parts[k:])].add(n)
+    surface_names = [s["name"].translate(SUB) for s in surface["statements"] if s.get("found", True)]
     root = os.path.abspath(a.repo)
     files, lean_rel, code_text = set(), set(), []
     for dp, dn, fn in os.walk(root):
@@ -181,11 +181,14 @@ def main():
 
     def classify(t):
         base = t.rstrip("*").rstrip("_")
-        if t in CORE: return "Lean core"
         if t in ignore or t in ("lean", "Lean", ".lean") or "://" in t or "github.com" in t \
                 or t.rstrip("/") == os.path.basename(root):
             return "not a Lean name"
-        if t in suff or t in surface_names: return "declaration"
+        if t in names: return "declaration"
+        matches = suffix_matches.get(t, ())
+        if len(matches) > 1: return "ambiguous declaration"
+        if len(matches) == 1 or t in surface_names: return "declaration"
+        if t in CORE: return "Lean core"
         if "*" in t and any(n.split(".")[-1].startswith(base) for n in names | set(surface_names)):
             return "declaration (pattern)"
         if (t.rstrip("/") in files or t.split("/")[-1] in files or t.lstrip("./") in files or t + ".lean" in files
@@ -207,11 +210,22 @@ def main():
     wild = [w.rstrip("*").rstrip("_") for w in toks if w.endswith("*")]
     wb = lambda x: re.search(r"(?<![\w])" + re.escape(x) + r"(?![\w])", alltext) is not None
     cov = {}
+    statement_ids = {}
     for s in surface["statements"]:
         typ = s.get("statement", "").split(":", 1)[-1]
-        ids = set(re.findall(r"[^\W\d][\w']+", typ)) - {"theorem", "Prop"}
-        if wb(s["name"]): cov[s["name"]] = "named"
-        elif any(len(i) > 12 and wb(i) for i in ids): cov[s["name"]] = "definition reproduced"
+        statement_ids[s["name"]] = {i for i in re.findall(r"[^\W\d][\w']+", typ) if len(i) > 12}
+    usage = collections.Counter(i for ids in statement_ids.values() for i in ids)
+    for s in surface["statements"]:
+        name = s["name"]
+        if not s.get("found", True):
+            cov[name] = "not covered"
+            continue
+        if wb(name) and status.get(name.translate(SUB)) != "ambiguous declaration" and (
+                name.translate(SUB) in names or len(suffix_matches.get(name.translate(SUB), ())) <= 1):
+            cov[name] = "named"
+        elif any(usage[i] == 1 and wb(i) and status.get(i.translate(SUB)) != "ambiguous declaration"
+                 for i in statement_ids[name]):
+            cov[name] = "definition reproduced"
         elif any(s["name"].startswith(w) for w in wild): cov[s["name"]] = "wildcard only"
         else: cov[s["name"]] = "not covered"
 
@@ -236,12 +250,15 @@ def main():
 
     # report
     unresolved = [t for t, s in status.items() if s == "unresolved"]
+    ambiguous = [t for t, s in status.items() if s == "ambiguous declaration"]
     print("# LUCID check\n")
     print(f"## C4 cited Lean names ({len(status)})\n")
     for k, v in sorted(res["cited_counts"].items(), key=lambda kv: -kv[1]):
         print(f"- {k}: {v}")
     if unresolved:
         print("\nUnresolved (check each by hand; fix or remove):", ", ".join(f"`{t}`" for t in unresolved))
+    if ambiguous:
+        print("\nAmbiguous (cite full declaration names):", ", ".join(f"`{t}`" for t in ambiguous))
     print(f"\n## I1 trusted statements shown to the reader ({len(cov)})\n")
     for k, v in cov.items():
         print(f"- `{k}`: {v}")
@@ -254,7 +271,7 @@ def main():
               f"{t['C']} | {t['I']} | {r['tags_per_1000_words']} | {r['untagged_paragraphs']} |")
     print(f"\nFull result: {out}")
     print("These checks measure form, not understanding.")
-    if a.strict and (unresolved or any(v in ("not covered", "wildcard only") for v in cov.values())):
+    if a.strict and (unresolved or ambiguous or any(v in ("not covered", "wildcard only") for v in cov.values())):
         sys.exit(1)
 
 

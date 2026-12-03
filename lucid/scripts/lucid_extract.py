@@ -163,7 +163,12 @@ def main():
             hits = [d for d in all_decls if d["file"] == chal and d["name"].endswith("." + nm)]
         if hits:
             d = hits[0]; raw = raw_of[chal]
-            stmt = "\n".join(raw[d["line"] - 1:d["end"]]).split(":= by")[0].split(":= sorry")[0].strip()
+            start, stop = d["line"] - 1, d["end"]
+            raw_stmt = "\n".join(raw[start:stop])
+            code_stmt = "\n".join(code_of[chal][start:stop])
+            # Masked comments preserve offsets into the original declaration.
+            proof = re.search(r":=\s*(?:by|sorry)(?![\w'!?])", code_stmt)
+            stmt = raw_stmt[:proof.start()].strip() if proof else raw_stmt.strip()
             # docstring text
             j, doc = d["line"] - 2, []
             while j >= 0 and not raw[j].strip().startswith("/--"):
